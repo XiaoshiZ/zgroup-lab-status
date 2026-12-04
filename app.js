@@ -1,6 +1,6 @@
 // DigiMer lab status board. Rotates between instruments every ROTATE seconds.
-// Public demo: all data is simulated from the DigiMer twin models.
-//   ?rotate=30   seconds per page
+// Data is simulated from the DigiMer twin models (public demo copy).
+//   ?rotate=30                             seconds per page
 const Q = new URLSearchParams(location.search);
 const ROTATE = Math.max(5, +Q.get('rotate') || 30);
 const $ = id => document.getElementById(id);
@@ -58,8 +58,9 @@ const FDSC = (() => {
     return out; }
 
   return {
-    id:'fdsc', name:'Flash DSC 1', color:'#e8742c',
-    sub:'Mettler Toledo · fast scanning chip calorimeter · STARe',
+    id:'fdsc', name:'Flash DSC 1', color:'#1E407C',
+    sub:'Mettler Toledo · fast scanning chip calorimeter',
+    noCap:true,
     room:'BURKE 130',
     live:null,
     state(t, alarm){
@@ -76,8 +77,6 @@ const FDSC = (() => {
       ['Chip temperature', f.idle ? fmt(-89.7,1) : fmt(f.Tp,1), '°C'],
       ['Scan rate', f.idle ? '0' : (f.rate ? (f.rate>0?'+':MINUS)+Math.abs(f.rate) : '0'), 'K/s'],
       ['Heat flow', f.idle ? fmt(0,3) : fmt(f.hf,3), 'mW'],
-      ['Tc this run', f.idle ? '—' : f.tc, '°C'],
-      ['Sample mass', '150', 'ng'],
     ]; },
     strip(f){ return SEGS.map((s,i)=>({ name:s.name, n:i+1, st: f.idle ? 'done' : i<f.k ? 'done' : i===f.k ? 'on' : '' })); },
     chart:{ title:'ANALYSIS HEATING · LAST 5 RUNS', key:[['Newest run','#e8742c'],['Earlier runs','#c9bfb3']],
@@ -137,7 +136,7 @@ const MCR = (() => {
   }
 
   return {
-    id:'mcr', name:'MCR 702', color:'#3d8fd6',
+    id:'mcr', name:'MCR 702', color:'#96BEE6',
     sub:'Anton Paar · rotational rheometer · CTD 450 · PP25',
     room:'PLASTICS LAB',
     state(t, alarm){
@@ -156,8 +155,6 @@ const MCR = (() => {
       ['Gap', f.gap>=10 ? fmt(f.gap,1) : fmt(f.gap,3), 'mm'],
       ['Normal force', fmt(f.FN,2), 'N'],
       ['Torque', f.M ? fmt(f.M*1e6,0) : '0', 'µN·m'],
-      ["G′ storage modulus", f.Gp!=null ? fmt(f.Gp/1000,2) : '—', 'kPa'],
-      ['G″ loss modulus', f.Gpp!=null ? fmt(f.Gpp/1000,2) : '—', 'kPa'],
     ]; },
     strip(f){ return SEGS.map((s,i)=>({ name:s.name, n:i+1, st: f.idle ? 'done' : i<f.k ? 'done' : i===f.k ? 'on' : '' })); },
     chart:{ title:'CURRENT TEST', key:[["G′",'#3d8fd6'],['G″','#e8742c']],
@@ -238,15 +235,15 @@ function build(){
   const I = INSTR[idx];
   const key = I.id==='mcr' ? [["G′",'#3d8fd6'],['G″','#e8742c']] : I.chart.key;
   $('page').innerHTML = `
-    <div class="ident"><div class="lbl">${I.room} · ${idx+1} OF ${INSTR.length}</div><h1>${I.name}</h1><div class="sub">${I.sub}</div></div>
+    <div class="ident"><div class="lbl">${I.room}</div><h1>${I.name}</h1><div class="sub">${I.sub}</div></div>
     <div class="state"><span class="pill" id="pill"><i></i><span id="pill-t"></span></span><div class="why" id="why"></div></div>
     <div id="alarm-slot" style="display:none"></div>
     <div class="left">
-      <div class="now"><div class="lbl" id="n-lbl"></div><div class="step" id="n-step"></div><div class="cap" id="n-cap"></div>
+      <div class="now"><div class="lbl" id="n-lbl"></div><div class="step" id="n-step"></div>${I.noCap ? '' : '<div class="cap" id="n-cap"></div>'}
         <div class="prog"><b id="n-p"></b></div><div class="progrow"><span id="n-a"></span><span id="n-b"></span></div></div>
       <div class="ro" id="ro"></div>
     </div>
-    <div class="right"><div class="machine" id="machine"><img src="img/${I.id}.jpg" alt="${I.name} digital twin"><span class="tag">DIGIMER 3D TWIN</span><span class="badge" id="badge"><i></i><span id="badge-t"></span></span></div></div>
+    <div class="right"><div class="machine" id="machine" style="--bg:${I.id==='fdsc'?'#e5e4e0':'#f2f1ec'}"><video poster="img/${I.id}.jpg" autoplay muted loop playsinline aria-label="${I.name} digital twin, slowly turning"><source src="img/${I.id}.webm" type="video/webm"><source src="img/${I.id}.mp4" type="video/mp4"></video><span class="tag">DIGIMER 3D TWIN</span><span class="badge" id="badge"><i></i><span id="badge-t"></span></span></div></div>
     <div class="strip" id="strip"></div>`;
   $('pager').innerHTML = INSTR.map((x,i)=>`<span class="${i===idx?'on':''}"><i style="--c:${alarms[x.id]?'var(--stop)':x.color}"></i>${x.name.toUpperCase()}</span>`).join('');
   UPX = unit();
@@ -260,13 +257,13 @@ function tick(first){
   else slot.style.display = 'none';
   document.querySelector('.board').classList.toggle('alarm', !!S.alarm);
   const n = I.now(f);
-  $('n-lbl').textContent = n.lbl; $('n-step').textContent = n.step; $('n-cap').textContent = n.cap;
+  $('n-lbl').textContent = n.lbl; $('n-step').textContent = n.step; if ($('n-cap')) $('n-cap').textContent = n.cap;
   $('n-p').style.width = (100*clamp(n.p)).toFixed(1)+'%'; $('n-a').textContent = n.a; $('n-b').textContent = n.b;
   $('ro').innerHTML = I.readouts(f).map(([l,v,u])=>`<div><div class="v">${v}<small>${u}</small></div><div class="l">${l.toUpperCase()}</div></div>`).join('');
   $('strip').innerHTML = I.strip(f).map(s=>`<div class="${s.st}"><b>${String(s.n).padStart(2,'0')}</b>${s.name}</div>`).join('');
   const b = $('badge'); b.style.setProperty('--c', S.pill[1]); $('badge-t').textContent = `${S.pill[0]} · ${n.step}`;
   $('machine').classList.toggle('alarm', !!S.alarm);
-  const d = new Date(); $('updated').textContent = 'UPDATED ' + d.toLocaleTimeString('en-US',{hour12:false});
+  const d = new Date(); $('updated').textContent = 'DEMO DATA · UPDATED ' + d.toLocaleTimeString('en-US',{hour12:false});
 }
 function go(i){ const pg = $('page'); pg.classList.add('fade'); setTimeout(()=>{ idx = (i+INSTR.length)%INSTR.length; pageStart = now(); build(); pg.classList.remove('fade'); }, 350); }
 function pinned(){ return Object.entries(alarms).find(([k,v])=>v); }
@@ -293,7 +290,5 @@ addEventListener('keydown', e => {
 });
 setTimeout(()=> $('fs-hint').classList.add('gone'), 12000);
 addEventListener('resize', () => build());
-
-// public copy: simulated data only, no instrument connection
 
 document.fonts?.ready.then(build); build();
