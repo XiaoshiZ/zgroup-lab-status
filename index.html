@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DigiMer · Lab status board</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="board">
+  <header class="top">
+    <div class="brand"><span class="dot"></span>DIGIMER · PLASTICS LAB STATUS</div>
+    <div class="pager" id="pager"></div>
+    <div class="clock"><span id="date"></span><b id="clock">--:--:--</b></div>
+  </header>
+  <div class="rot"><b id="rot-bar"></b></div>
+
+  <section class="page" id="page"></section>
+
+  <footer class="foot">
+    <span id="src">DEMO DATA · SIMULATED FROM THE DIGIMER TWINS</span>
+    <span id="updated">UPDATED --:--:--</span>
+    <span class="keys">← → PAGE · SPACE PAUSE · F11 FULL SCREEN · A TEST ALARM</span>
+  </footer>
+</main>
+<div class="fs-hint" id="fs-hint">Press F11 for full screen</div>
+<script src="app.js"></script>
+</body>
+</html>
